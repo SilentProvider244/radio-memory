@@ -1,0 +1,7 @@
+name = "Radio Memory"
+version = "0.1.0"
+author = "SilentProvider244"
+description = "Radio off stays off: the next car you get into, spawned or not, keeps the radio the way you left it. The same goes for on."
+library = "libradio_memory.so"
+requires = ["vise"]
+enabled = false

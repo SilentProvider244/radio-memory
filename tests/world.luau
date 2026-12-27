@@ -1,0 +1,35 @@
+-- A made-up world: one driver, cars with a radio, and the commands the script uses.
+local W = { mission = false, scene = false, car = nil, seat = -1, store = {}, log = {}, on = nil, events = {}, commands = 0, fail = false }
+local function new_car(id, radio)
+    return { id = id .. string.rep("x", 16 - #id), on = false, engine = false, has = true, air = false, auto = radio }
+end
+local ME = string.rep("m", 16)
+local function find(h) return if W.car and W.car.id == h then W.car else nil end
+local N = {
+    ["PLAYER::PLAYER_PED_ID"] = function() return ME end,
+    ["PED::IS_PED_IN_ANY_VEHICLE"] = function() return W.car ~= nil end,
+    ["PED::GET_VEHICLE_PED_IS_USING"] = function() return W.car.id end,
+    ["VEHICLE::GET_PED_IN_VEHICLE_SEAT"] = function(_, s) return if s == W.seat then ME else string.rep("\0", 16) end,
+    ["VISE::_IS_MISSION_ACTIVE"] = function() return W.mission end,
+    ["ANIMSCENE::_IS_CUTSCENE_PLAYING"] = function() return W.scene end,
+    ["AUDIO::DOES_PLAYER_VEH_HAVE_RADIO"] = function() return W.car ~= nil and W.car.has end,
+    ["AUDIO::_GET_ENTITY_RADIO_IS_ON"] = function(h) return find(h).on end,
+    ["AUDIO::_TURN_ENTITY_RADIO_ON"] = function(h) W.commands += 1 if not W.fail then find(h).on = true end end,
+    ["AUDIO::_TURN_ENTITY_RADIO_OFF"] = function(h) W.commands += 1 if not W.fail then find(h).on = false end end,
+    ["VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING"] = function(h) return find(h).engine end,
+    ["ENTITY::IS_ENTITY_IN_AIR"] = function(h) return find(h).air end,
+}
+local vise = {
+    log = function(t) table.insert(W.log, t) end,
+    storage = { get = function(k) return W.store[k] end, set = function(k, v) W.store[k] = v end },
+    native = { available = function() return true end, handle_valid = function() return true end,
+        call = function(n, _, ...) return (N[n] or error("unknown " .. n))(...) end },
+    on_tick = function(f) W.tick = f end,
+    events = { on = function(n, f) W.events[n] = f end },
+}
+local function wait(s) for _ = 1, math.ceil(s * 30) do W.tick(1 / 30) end end
+-- Getting in: the engine starts after a second, and the radio comes on with it if the car has it on.
+local function get_in(c, delay)
+    W.car = c wait(1) c.engine = true wait(delay or 0) if c.auto then c.on = true end
+end
+local function get_out() if W.car then W.car.engine = false W.car.on = false wait(1.5) end W.car = nil wait(1) end

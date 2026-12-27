@@ -1,0 +1,31 @@
+# Radio Memory
+
+Turn the radio off in one car and it stays off in the next one, also when a trainer spawned it. Leave it on and the next car has it on. For PengVIn, needs VISE.
+
+- Only on or off is remembered, not the station.
+- What you do with the radio while driving always counts. For a few seconds after you get in, the mod sets the radio the way you left it.
+- It only acts when you are the driver, and never in missions or cutscenes.
+- Your choice is kept when you quit the game.
+
+> **This mod is designed to work on a NON-OFFICIAL port of GTA VI on PC.**
+> It may be unstable or not work properly.
+>
+> This mod contains no files belonging to Rockstar Games, no port or files required for a port, and no bypassing of anti-piracy protections.
+
+## Install
+
+Download the zip from [Releases](https://github.com/SilentProvider244/radio-memory/releases), unpack it into PengVIn's `mods` folder and switch the mod on. VISE has to be installed too.
+
+## Settings
+
+Under **Mods > Radio Memory**: on or off.
+
+## Build
+
+    ./build.sh
+
+You need Rust. Copy `dist/radio-memory` into PengVIn's `mods` folder and switch the mod on. `tests/run.sh` plays the rules through in a made-up world.
+
+## Licence
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). `crates/pengvin-mod` is PengVIn's mod SDK (GPL-3.0-or-later), `crates/vise-bridge` belongs to VISE ([MIT](LICENSE-VISE.txt)). Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
