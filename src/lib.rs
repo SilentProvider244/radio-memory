@@ -15,6 +15,7 @@ struct RadioMemory {
     host: Host,
     bridge: ViseBridgeMod,
     enabled: AtomicBool,
+    missions: AtomicBool,
     since_ms: AtomicU64,
 }
 
@@ -22,14 +23,25 @@ impl RadioMemory {
     fn send(&self) {
         let _ = self.host.events().emit(
             "vise:emit_event",
-            &payload(self.enabled.load(Relaxed)),
+            &payload(self.enabled.load(Relaxed), self.missions.load(Relaxed)),
             EVENT_EXCLUDE_SELF,
         );
     }
 }
 
-fn payload(enabled: bool) -> String {
-    format!(r#"{{"name":"radio_memory:config","payload":{{"enabled":{enabled}}}}}"#)
+fn payload(enabled: bool, missions: bool) -> String {
+    format!(r#"{{"name":"radio_memory:config","payload":{{"enabled":{enabled},"missions":{missions}}}}}"#)
+}
+
+unsafe extern "C" fn on_missions(user: usize, _: ConfigId, v: bool) {
+    if user != 0 {
+        let _ = catch_unwind(AssertUnwindSafe(|| {
+            // SAFETY: registered with the address of the mod, which outlives its settings.
+            let this = unsafe { &*(user as *const RadioMemory) };
+            this.missions.store(v, Relaxed);
+            this.send();
+        }));
+    }
 }
 
 unsafe extern "C" fn on_enabled(user: usize, _: ConfigId, v: bool) {
@@ -49,6 +61,7 @@ impl NativeMod for RadioMemory {
             host,
             bridge: ViseBridgeMod::build(host, "radio-memory", None, None, Some("scripts"), None),
             enabled: AtomicBool::new(true),
+            missions: AtomicBool::new(true),
             since_ms: AtomicU64::new(RESEND_MS),
         })
     }
@@ -64,6 +77,16 @@ impl NativeMod for RadioMemory {
             std::ptr::from_ref(self) as usize,
         ) {
             self.enabled.store(cfg.get_bool(id), Relaxed);
+        }
+        if let Some(id) = cfg.register_bool(
+            "missions",
+            "In story missions",
+            "Cars you get into during a mission as well. The story keeps the songs it plays itself.",
+            true,
+            Some(on_missions),
+            std::ptr::from_ref(self) as usize,
+        ) {
+            self.missions.store(cfg.get_bool(id), Relaxed);
         }
         self.bridge.register_bridge();
         Ok(())
@@ -91,6 +114,6 @@ declare_mod!(RadioMemory);
 mod tests {
     #[test]
     fn payload_is_valid_json() {
-        assert_eq!(super::payload(true), r#"{"name":"radio_memory:config","payload":{"enabled":true}}"#);
+        assert_eq!(super::payload(true, false), r#"{"name":"radio_memory:config","payload":{"enabled":true,"missions":false}}"#);
     }
 }

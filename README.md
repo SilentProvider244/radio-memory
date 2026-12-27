@@ -4,7 +4,8 @@ Turn the radio off in one car and it stays off in the next one, also when a trai
 
 - Only on or off is remembered, not the station.
 - What you do with the radio while driving always counts. For a few seconds after you get in, the mod sets the radio the way you left it.
-- It only acts when you are the driver, and never in missions or cutscenes.
+- It only acts when you are the driver, and never during a cutscene.
+- Cars in story missions are set too. Songs the story plays itself are left alone, and what you change during a mission holds until the mission ends.
 - Your choice is kept when you quit the game.
 
 > **This mod is designed to work on a NON-OFFICIAL port of GTA VI on PC.**
@@ -18,7 +19,7 @@ Download the zip from [Releases](https://github.com/SilentProvider244/radio-memo
 
 ## Settings
 
-Under **Mods > Radio Memory**: on or off.
+Under **Mods > Radio Memory**: on or off, and whether it acts in story missions.
 
 ## Build
 
