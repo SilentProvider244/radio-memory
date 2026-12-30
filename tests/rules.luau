@@ -39,6 +39,19 @@ test("another car after a mission is set", function() start(false) W.mission = t
 test("a missing answer about missions resets nothing", function() start(false) W.car.on = true wait(.3) W.mission = nil wait(.2) W.mission = false wait(3) is(W.car.on, true) is(W.commands, 0) is(W.store.radio_on, true) end)
 test("a car without a radio is looked at ten times a second", function() start(true) get_out() local c = new_car("q", false) c.has = false get_in(c) wait(2) W.looks = 0 wait(3) assert(W.looks <= 33, W.looks) end)
 test("switched off it does nothing", function() start(false) W.events["radio_memory:config"]({ enabled = false }) get_out() get_in(new_car("k", true)) wait(5) is(W.car.on, true) W.events["radio_memory:config"]({ enabled = true }) end)
+test("silenced custom radio station is still remembered as on", function()
+    start(false)
+    W.car.silent = true
+    W.car.on = true
+    wait(1.5)
+    is(W.store.radio_on, true)
+    get_out()
+    local next_car = new_car("m", false)
+    next_car.silent = true
+    get_in(next_car)
+    wait(1)
+    is(next_car.on, true)
+end)
 for _, l in W.log do if l:find("command failed") then failed += 1 print("FEHLER " .. l) end end
 assert(failed == 0, failed .. " failed")
 print("all passed")

@@ -1,5 +1,5 @@
 --!strict
--- Radio Memory 0.1.1, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.1.2, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
 -- sets the next car you drive the same way, however you got it.
 
@@ -131,7 +131,7 @@ local function look()
         return
     end
     quick = setting
-    local on = yes("AUDIO::_GET_ENTITY_RADIO_IS_ON", "h,b->b", veh, false)
+    local on = yes("AUDIO::_GET_ENTITY_RADIO_IS_ON", "h,b->b", veh, true)
     if on == nil then
         return
     end
@@ -240,4 +240,4 @@ if type(events) == "table" and type(events.on) == "function" then
         end
     end)
 end
-say("0.1.1 ready, radio you had: " .. word(want))
+say("0.1.2 ready, radio you had: " .. word(want))

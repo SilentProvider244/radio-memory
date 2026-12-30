@@ -14,7 +14,11 @@ local N = {
     ["AUDIO::_IS_SCRIPTED_CAR_RADIO_OVERRIDE_ACTIVE"] = function() return W.song == true end,
     ["ANIMSCENE::_IS_CUTSCENE_PLAYING"] = function() return W.scene end,
     ["AUDIO::DOES_PLAYER_VEH_HAVE_RADIO"] = function() W.looks = (W.looks or 0) + 1 return W.car ~= nil and W.car.has end,
-    ["AUDIO::_GET_ENTITY_RADIO_IS_ON"] = function(h) return find(h).on end,
+    ["AUDIO::_GET_ENTITY_RADIO_IS_ON"] = function(h, switch_only)
+        local c = find(h)
+        if not switch_only and c.silent then return false end
+        return c.on
+    end,
     ["AUDIO::_TURN_ENTITY_RADIO_ON"] = function(h) W.commands += 1 if not W.fail then find(h).on = true end end,
     ["AUDIO::_TURN_ENTITY_RADIO_OFF"] = function(h) W.commands += 1 if not W.fail then find(h).on = false end end,
     ["VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING"] = function(h) return find(h).engine end,
