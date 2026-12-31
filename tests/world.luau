@@ -11,7 +11,7 @@ local N = {
     ["PED::GET_VEHICLE_PED_IS_USING"] = function() return W.car.id end,
     ["VEHICLE::GET_PED_IN_VEHICLE_SEAT"] = function(_, s) return if s == W.seat then ME else string.rep("\0", 16) end,
     ["VISE::_IS_MISSION_ACTIVE"] = function() return W.mission end,
-    ["AUDIO::_IS_SCRIPTED_CAR_RADIO_OVERRIDE_ACTIVE"] = function() return W.song == true end,
+    ["AUDIO::_IS_SCRIPTED_CAR_RADIO_OVERRIDE_ACTIVE"] = function() return W.song == true or (W.car ~= nil and (W.car.played or 0) > 3) end, -- true for any radio that has played a moment
     ["ANIMSCENE::_IS_CUTSCENE_PLAYING"] = function() return W.scene end,
     ["AUDIO::DOES_PLAYER_VEH_HAVE_RADIO"] = function() W.looks = (W.looks or 0) + 1 return W.car ~= nil and W.car.has end,
     ["AUDIO::_GET_ENTITY_RADIO_IS_ON"] = function(h, switch_only)
@@ -22,6 +22,7 @@ local N = {
     ["AUDIO::_TURN_ENTITY_RADIO_ON"] = function(h) W.commands += 1 if not W.fail then find(h).on = true end end,
     ["AUDIO::_TURN_ENTITY_RADIO_OFF"] = function(h) W.commands += 1 if not W.fail then find(h).on = false end end,
     ["VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING"] = function(h) return find(h).engine end,
+    ["PAD::IS_CONTROL_PRESSED"] = function(pad, c) assert(pad == 0 and (c == 0x22E0F7E7 or c == 0x9785CE13)) return W.button == true and c == 0x22E0F7E7 end,
     ["ENTITY::IS_ENTITY_IN_AIR"] = function(h) return find(h).air end,
 }
 local vise = {
@@ -29,7 +30,7 @@ local vise = {
     storage = { get = function(k) return W.store[k] end, set = function(k, v) W.store[k] = v end },
     native = { available = function() return true end, handle_valid = function() return true end,
         call = function(n, _, ...) return (N[n] or error("unknown " .. n))(...) end },
-    on_tick = function(f) W.tick = f end,
+    on_tick = function(f) W.tick = function(dt) if W.car then W.car.played = if W.car.on then (W.car.played or 0) + 1 else 0 end f(dt) end end,
     events = { on = function(n, f) W.events[n] = f end },
 }
 local function wait(s) for _ = 1, math.ceil(s * 30) do W.tick(1 / 30) end end

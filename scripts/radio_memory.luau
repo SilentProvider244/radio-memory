@@ -1,5 +1,5 @@
 --!strict
--- Radio Memory 0.1.2, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.1.4, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
 -- sets the next car you drive the same way, however you got it.
 
@@ -8,6 +8,11 @@ local ZERO = string.rep("\0", 16)
 local STEP = 0.1 -- seconds between two looks; every frame while a new car is being set
 local SETTLE = 6.0 -- how long after getting in the radio is set to what you had
 local CALM = 2.0 -- it has been right for this long with the engine running: done setting
+local CALM_AFTER = 0.7 -- the same once the radio has been turned off or on with the engine running
+local ENOUGH = 1.5 -- this long after the first command, a radio that had obeyed changes by your hand
+local PRESS = 1.5 -- a change this soon after you pressed a radio button is yours
+local NEXT, PREV = 0x22E0F7E7, 0x9785CE13 -- INPUT_VEH_NEXT_RADIO, INPUT_VEH_PREV_RADIO
+local NOTES = 12 -- lines about what one car's radio does
 local AGAIN = 0.2 -- seconds before a command is given again
 local KEEP = 0.8 -- a change has to last this long to be your choice
 local GROUND = 2.5 -- after a landing Flying Cars takes about 1.4 seconds to bring the radio back
@@ -27,6 +32,11 @@ local for_now: boolean? = nil -- what you chose during this mission; the story m
 local scene_was, away = false, false -- a cutscene, or a mission that is not ours, had the radio
 local landed = -1000.0 -- when the car was last seen in the air
 local quick = false -- look again next frame
+local pressed = -1000.0 -- when you last pressed a radio button
+local obeyed: number? = nil -- when the first command was given with the engine running
+local fresh = true -- this car was just entered, not picked up again after a cutscene
+local took = false -- and the radio did what it was told
+local noted, notes = "", 0
 local warned: { [string]: boolean } = {}
 
 local function say(text: string)
@@ -59,6 +69,27 @@ do
     if ok and type(saved) == "boolean" then
         want = saved
     end
+end
+
+-- One line whenever something about this car's radio changes, so a log shows why it was or was not remembered.
+local function note(text: string)
+    if text ~= noted and notes < NOTES then
+        noted = text
+        notes += 1
+        say("sees: " .. text)
+    end
+end
+-- Your choice: kept for the next car, or for this mission only.
+local function choose(on: boolean, mission: boolean)
+    changed, left = nil, nil
+    if mission then
+        for_now = on
+        say("for this mission: radio " .. word(on))
+        return
+    end
+    want = on
+    pcall(vise.storage.set, "radio_on", on)
+    say("remembered: radio " .. word(on))
 end
 
 -- The car you drive yourself, or nil.
@@ -97,11 +128,6 @@ local function look()
         away = true
         return
     end
-    -- The story plays a song of its own in the car.
-    if yes("AUDIO::_IS_SCRIPTED_CAR_RADIO_OVERRIDE_ACTIVE", "->b") then
-        entered, right_since, changed = clock, clock, nil
-        return
-    end
     local aim = want
     if mission and for_now ~= nil then
         aim = for_now
@@ -121,12 +147,15 @@ local function look()
         told = false
         changed = nil
         left = nil
-        landed = -1000.0
+        landed, pressed = -1000.0, -1000.0
+        obeyed, took, fresh = nil, false, true
+        noted, notes = "", 0
         back, cut = false, false
         say("new car, radio you had: " .. word(aim) .. (if mission then " (mission)" else ""))
     end
     if not yes("AUDIO::DOES_PLAYER_VEH_HAVE_RADIO", "->b") then
         right_since = clock
+        note("no radio")
         quick = setting and clock - entered < 1
         return
     end
@@ -136,9 +165,15 @@ local function look()
         return
     end
     local running = yes("VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING", "h->b", veh) == true
+    local air = yes("ENTITY::IS_ENTITY_IN_AIR", "h->b", veh) ~= false
+    note("radio " .. word(on) .. (if running then ", engine on" else ", engine off") .. (if air then ", in the air" else ""))
+    if yes("PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, NEXT) or yes("PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, PREV) then
+        pressed = clock
+    end
     if cut and not back and left == nil then
         -- You cannot reach the radio in a cutscene, so what it did there was not you.
         setting, told = true, false
+        obeyed, took, fresh = nil, false, false
         entered, right_since, changed = clock, clock, nil
     end
     if back then
@@ -159,8 +194,30 @@ local function look()
                 return
             end
         end
+        if aim == true and on and running then
+            -- On, as you had it. Nothing here turns it on again, so turning it off is up to you at once.
+            setting = false
+            return
+        end
+        -- With a story song in a mission the radio stays on. The game says so for any radio that plays
+        -- for a moment, so this counts only in missions and only before the radio was turned off.
+        if mission and fresh and aim == false and on and obeyed == nil and yes("AUDIO::_IS_SCRIPTED_CAR_RADIO_OVERRIDE_ACTIVE", "->b") then
+            setting = false
+            left = on
+            say("a song of the story, left on")
+            return
+        end
+        if obeyed ~= nil and on == aim then
+            took = true
+        end
+        if aim ~= nil and on ~= aim and obeyed ~= nil and took and (clock - pressed <= PRESS or clock - (obeyed :: number) >= ENOUGH) then
+            -- It had been set already, and you pressed a radio button or the start is over: that is you, not the engine.
+            setting = false
+            choose(on, mission)
+            return
+        end
         if aim == nil or on == aim then
-            if clock - right_since >= CALM then
+            if clock - right_since >= (if obeyed ~= nil then CALM_AFTER else CALM) then
                 setting = false
                 if want == nil and not mission then
                     want = on
@@ -176,6 +233,9 @@ local function look()
             say("the radio did not turn " .. word(aim) .. ", left as it is")
         elseif clock - commanded >= AGAIN then
             commanded = clock
+            if running and obeyed == nil then
+                obeyed = clock
+            end
             call(if aim then "AUDIO::_TURN_ENTITY_RADIO_ON" else "AUDIO::_TURN_ENTITY_RADIO_OFF", "h,b->", veh, false)
             if not told then
                 told = true
@@ -187,7 +247,7 @@ local function look()
 
     -- From here on a change is yours. Not with the engine off (you are getting out), and not in the
     -- air, where Flying Cars turns the radio off for its own music.
-    if yes("ENTITY::IS_ENTITY_IN_AIR", "h->b", veh) ~= false then
+    if air then
         landed = clock
     end
     if not running or clock - landed < GROUND then
@@ -203,16 +263,7 @@ local function look()
     end
     changed = changed or clock
     if clock - (changed :: number) >= KEEP then
-        changed = nil
-        left = nil
-        if mission then
-            for_now = on
-            say("for this mission: radio " .. word(on))
-            return
-        end
-        want = on
-        pcall(vise.storage.set, "radio_on", on)
-        say("remembered: radio " .. word(on))
+        choose(on, mission)
     end
 end
 
@@ -240,4 +291,4 @@ if type(events) == "table" and type(events.on) == "function" then
         end
     end)
 end
-say("0.1.2 ready, radio you had: " .. word(want))
+say("0.1.4 ready, radio you had: " .. word(want))
