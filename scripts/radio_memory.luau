@@ -1,5 +1,5 @@
 --!strict
--- Radio Memory 0.2.3, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.2.4, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
 -- sets the next car you drive the same way, however you got it. The same goes for the station.
 
@@ -297,6 +297,11 @@ local function change(veh: any, to: number): boolean
     return yes("AUDIO::_PUSH_ENTITY_RADIO_OVERRIDE", "h,buf->b", veh, b) == true
 end
 
+-- Takes that wish back once it has been granted. The station stays, and nothing is left that outranks your own choice.
+local function let_go(veh: any)
+    call("AUDIO::_REMOVE_ENTITY_RADIO_OVERRIDE", "h->b", veh)
+end
+
 -- Whether the game offers this station now: some come with the story, and Custom Radio's come from its folder.
 local function offered(hash: number): boolean
     local count = call("AUDIO::GET_NUM_UNLOCKED_RADIO_STATIONS", "->i32")
@@ -314,6 +319,9 @@ end
 local function tune()
     local t = tuning
     if t.car ~= car then
+        if t.asked ~= nil and t.car ~= nil then
+            let_go(t.car) -- you got out before it was granted
+        end
         t.car, t.entered, t.since, t.done, t.seen, t.left, t.story, t.asked = car, clock, clock, false, 0, nil, false, nil
     end
     if in_mission then
@@ -359,12 +367,15 @@ local function tune()
         -- The first station after the request is the game's answer. Another one than asked for is no choice of yours.
         if seen == station then
             t.asked = nil
+            let_go(car)
             say(string.format("the car plays station 0x%08X now", seen))
         elseif clock - (t.asked :: number) > ANSWER then
             t.asked = nil
+            let_go(car)
             say(string.format("the game did not change to station 0x%08X", station))
         elseif seen ~= t.left then
             t.asked, t.left = nil, seen
+            let_go(car)
             say(string.format("the game took station 0x%08X instead, left as it is", seen))
             return
         end
@@ -406,4 +417,4 @@ if type(events) == "table" and type(events.on) == "function" then
         end
     end)
 end
-say("0.2.3 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
+say("0.2.4 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))

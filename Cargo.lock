@@ -38,7 +38,7 @@ dependencies = [
 
 [[package]]
 name = "radio-memory"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "pengvin-mod",
  "vise-bridge",
