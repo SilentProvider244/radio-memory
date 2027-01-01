@@ -7,26 +7,26 @@
       "id": "radio-memory",
       "added": "2026-12-27T01:57:56Z",
       "name": "Radio Memory",
-      "version": "0.1.4",
+      "version": "0.2.6",
       "author": "SilentProvider244",
-      "updated": "2026-12-31T02:40:09Z",
+      "updated": "2027-01-01T07:02:55Z",
       "category": "Audio",
-      "summary": "Radio off stays off: the next car keeps the radio the way you left it.",
-      "description": "Every car has its own radio, so turning it off in one does nothing for the next. This mod remembers whether you had it on or off and sets the next car you drive the same way, also one a trainer spawned. Changing it while driving always counts, and your choice is kept between sessions.",
+      "summary": "Radio off stays off, and your station comes along: the next car keeps the radio the way you left it.",
+      "description": "Every car has its own radio, so turning it off in one does nothing for the next. This mod remembers whether you had it on or off and which station you listened to, and sets the next car you drive the same way, also one a trainer spawned. Changing it while driving always counts, and your choice is kept between sessions.",
       "library": "libradio_memory.so",
-      "source": "https://github.com/SilentProvider244/radio-memory/tree/86d14f323dd3321a7668d71ca9f5660ee859599d",
+      "source": "https://github.com/SilentProvider244/radio-memory/tree/3bf834069d53d0fde1f79508c7e685681836268b",
       "prebuilt": {
         "repo": "SilentProvider244/radio-memory",
-        "tag": "v0.1.4",
-        "asset": "RadioMemory-0.1.4.zip",
-        "sha256": "101f759b7599a33706bd9ea91c0c913ddb7c7cd0089bed8a5ad028760a863069",
-        "size": 213945
+        "tag": "v0.2.6",
+        "asset": "RadioMemory-0.2.6.zip",
+        "sha256": "335277d848709773b7091deda8f0d969843738389686422acec15a2f6449fd5e",
+        "size": 215829
       },
       "requires": [
         "vise"
       ],
       "hotkeys": "",
-      "notes": "Written for title build 1.0.2.1, single player. Remembers on or off, not the station. Only acts when you are the driver, never during a cutscene. Cars in story missions are set too, which can be switched off in the mod settings; songs the story plays itself are left alone. In the first two seconds or so after getting in, a remembered off can still win over a manual change.",
+      "notes": "Written for title build 1.0.2.1, single player. Remembers on or off and the station, Custom Radio stations included; the station can be switched off in the mod settings and is left alone in story missions. Only acts when you are the driver, never during a cutscene. Cars in story missions are set too, which can be switched off in the mod settings; songs the story plays itself are left alone. In the first two seconds or so after getting in, a remembered off can still win over a manual change.",
       "upstream": "https://github.com/SilentProvider244/radio-memory",
       "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" fill=\"#1c1733\"/><path d=\"M14 17 L33 8\" stroke=\"#ffb84d\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><rect x=\"7\" y=\"17\" width=\"34\" height=\"22\" rx=\"4\" fill=\"#ff5c8a\"/><circle cx=\"17\" cy=\"28\" r=\"6.5\" fill=\"#1c1733\"/><circle cx=\"17\" cy=\"28\" r=\"2.4\" fill=\"#ffb84d\"/><path d=\"M28 24 H36 M28 32 H36\" stroke=\"#1c1733\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><circle cx=\"31\" cy=\"24\" r=\"2.4\" fill=\"#fff4dc\"/></svg>"
     }
