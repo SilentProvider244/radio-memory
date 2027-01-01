@@ -64,6 +64,20 @@ test("the same in a mission", function() start(true) get_out() W.mission = true 
 test("off, on, off, on: each one counts", function() start(false) for i = 1, 6 do W.car.on = i % 2 == 1 wait(1.5) is(W.car.on, i % 2 == 1) is(W.store.radio_on, i % 2 == 1) end is(W.commands, 0) end)
 test("you never fight the mod for longer than two seconds", function() start(false) get_out() get_in(new_car("bd", true)) for _ = 1, 20 do W.car.on = true wait(.1) end wait(1) is(W.car.on, true) is(W.store.radio_on, true) end)
 test("the log about one car stays short", function() start(true) local a = #W.log for i = 1, 60 do W.car.on = not W.car.on wait(.2) end assert(#W.log - a <= 14, #W.log - a) end)
+local function listen(s) start(true) wait(3) W.car.station = s wait(2) is(W.store.station, s) W.tunes = 0 get_out() end
+test("the next car plays your station, once", function() listen(22) get_in(new_car("ca", true)) wait(1.5) is(W.car.station, 11) wait(2) is(W.car.station, 22) wait(20) is(W.tunes, 1) is(W.store.station, 22) end)
+test("a station you pick is remembered, one you only pass is not", function() listen(22) get_in(new_car("cb", true)) wait(5) W.car.station = 33 wait(.5) W.car.station = 11 wait(.5) is(W.store.station, 22) wait(1.5) is(W.store.station, 11) is(W.tunes, 1) end)
+test("with the radio off nothing is tuned, and turning it on brings your station", function() listen(22) get_in(new_car("cc", true)) wait(5) W.car.on = false wait(2) get_out() W.tunes = 0
+    get_in(new_car("cd", true)) wait(6) is(W.tunes, 0) is(W.car.station, 11) W.car.on = true wait(4) is(W.car.station, 22) is(W.store.station, 22) end)
+test("your button before the two seconds are over wins", function() listen(22) get_in(new_car("ce", true)) wait(.5) W.button = true W.car.station = 33 wait(.1) W.button = false wait(5) is(W.car.station, 33) is(W.tunes, 0) is(W.store.station, 33) end)
+test("a mission's stations are neither set nor learned", function() listen(22) W.mission = true get_in(new_car("cf", true)) wait(6) W.car.station = 33 wait(4) is(W.tunes, 0) is(W.store.station, 22)
+    W.mission = false wait(6) is(W.car.station, 33) is(W.store.station, 22) is(W.tunes, 0) W.car.station = 11 wait(2) is(W.store.station, 11) end)
+test("a station that is not there is not asked for, and not forgotten", function() W.custom = 99 listen(99) W.custom = nil get_in(new_car("cg", true)) wait(9) is(W.tunes, 0) is(W.store.station, 99) get_out()
+    W.custom = 99 get_in(new_car("ch", true)) wait(4) is(W.car.station, 99) W.custom = nil end)
+test("it waits while the radio is being tuned", function() listen(22) W.retuning = true get_in(new_car("ci", true)) wait(6) is(W.tunes, 0) W.retuning = false wait(.5) is(W.car.station, 22) end)
+test("a refusal is not repeated, and the car's own station is not learned", function() listen(22) W.stuck = true get_in(new_car("cj", true)) wait(30) is(W.tunes, 1) is(W.store.station, 22) W.stuck = false end)
+test("no station has no number worth keeping", function() listen(22) get_in(new_car("ck", true)) wait(4) for _, s in { 0, 0x077E9145 } do W.car.station = s wait(4) is(W.store.station, 22) end end)
+test("with the setting off the station is left alone", function() listen(22) W.events["radio_memory:config"]({ stations = false }) get_in(new_car("cl", true)) wait(6) W.car.station = 33 wait(3) is(W.tunes, 0) is(W.store.station, 22) W.events["radio_memory:config"]({ stations = true }) end)
 for _, l in W.log do if l:find("command failed") then failed += 1 print("FEHLER " .. l) end end
 assert(failed == 0, failed .. " failed")
 print("all passed")

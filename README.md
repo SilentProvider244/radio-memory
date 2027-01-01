@@ -2,7 +2,7 @@
 
 Turn the radio off in one car and it stays off in the next one, also when a trainer spawned it. Leave it on and the next car has it on. For PengVIn, needs VISE.
 
-- Only on or off is remembered, not the station.
+- The station is remembered too: about two seconds after you get in, the next car plays what you listened to last. Stations of Custom Radio count as well. In story missions the station is left alone.
 - What you do with the radio while driving always counts. Only in the first two seconds or so after you get in can the mod still turn it off again, if you had left it off.
 - It only acts when you are the driver, and never during a cutscene.
 - Cars in story missions are set too. Songs the story plays itself are left alone, and what you change during a mission holds until the mission ends.
@@ -19,7 +19,7 @@ Download the zip from [Releases](https://github.com/SilentProvider244/radio-memo
 
 ## Settings
 
-Under **Mods > Radio Memory**: on or off, and whether it acts in story missions.
+Under **Mods > Radio Memory**: on or off, whether it acts in story missions, and whether it remembers the station.
 
 ## Build
 

@@ -1,7 +1,7 @@
 --!strict
--- Radio Memory 0.1.4, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.2.0, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
--- sets the next car you drive the same way, however you got it.
+-- sets the next car you drive the same way, however you got it. The same goes for the station.
 
 local LOG = "[RadioMemory] "
 local ZERO = string.rep("\0", 16)
@@ -37,6 +37,16 @@ local obeyed: number? = nil -- when the first command was given with the engine 
 local fresh = true -- this car was just entered, not picked up again after a cutscene
 local took = false -- and the radio did what it was told
 local noted, notes = "", 0
+local playing = false -- the radio of the car you drive is on, with the engine running
+
+-- The station. It is asked for once in every car, the way Custom Radio does it: seated for a while, and nothing being tuned.
+local OFF = 0x077E9145 -- "no station" has a number as well
+local SEATED = 2.0 -- seconds with the radio playing before a station is asked for
+local STILL = 0.4 -- and nothing has been tuned for this long
+local HEARD = 1.5 -- a station you chose has to stay this long to be remembered
+local stations = true -- the setting
+local station: number? = nil -- what you listened to last
+local tuning = { car = nil :: any, since = 0.0, entered = 0.0, done = false, seen = 0, seen_since = 0.0, left = nil :: number?, story = false }
 local warned: { [string]: boolean } = {}
 
 local function say(text: string)
@@ -68,6 +78,10 @@ do
     local ok, saved = pcall(vise.storage.get, "radio_on")
     if ok and type(saved) == "boolean" then
         want = saved
+    end
+    local ok2, tuned = pcall(vise.storage.get, "station")
+    if ok2 and type(tuned) == "number" and tuned > 0 and tuned < 2 ^ 32 and tuned ~= OFF then
+        station = tuned
     end
 end
 
@@ -109,7 +123,7 @@ local function driven(): any
 end
 
 local function look()
-    quick = false
+    quick, playing = false, false
     -- No answer: nothing is known, so nothing is done.
     local mission, scene = yes("VISE::_IS_MISSION_ACTIVE", "->b"), yes("ANIMSCENE::_IS_CUTSCENE_PLAYING", "->b")
     if mission == nil or scene == nil then
@@ -166,6 +180,7 @@ local function look()
     end
     local running = yes("VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING", "h->b", veh) == true
     local air = yes("ENTITY::IS_ENTITY_IN_AIR", "h->b", veh) ~= false
+    playing = on and running
     note("radio " .. word(on) .. (if running then ", engine on" else ", engine off") .. (if air then ", in the air" else ""))
     if yes("PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, NEXT) or yes("PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, PREV) then
         pressed = clock
@@ -267,6 +282,72 @@ local function look()
     end
 end
 
+-- Whether the game offers this station now: some come with the story, and Custom Radio's come from its folder.
+local function offered(hash: number): boolean
+    local count = call("AUDIO::GET_NUM_UNLOCKED_RADIO_STATIONS", "->i32")
+    if type(count) ~= "number" then
+        return false
+    end
+    for i = 0, math.min(count, 128) - 1 do
+        if call("AUDIO::GET_RADIO_STATION_NAME", "i32->u32", i) == hash then
+            return true
+        end
+    end
+    return false
+end
+
+local function tune()
+    local t = tuning
+    if t.car ~= car then
+        t.car, t.entered, t.since, t.done, t.seen, t.left, t.story = car, clock, clock, false, 0, nil, false
+    end
+    if in_mission then
+        -- The story picks stations itself: nothing is tuned and nothing is learned.
+        t.story = true
+        return
+    end
+    if not stations or car == nil or not playing or setting or scene_was then
+        t.since, t.seen = clock, 0
+        return
+    end
+    local seen = call("AUDIO::_GET_ENTITY_TUNED_RADIO_STATION", "h->u32", car)
+    if type(seen) ~= "number" or seen == 0 or seen == OFF then
+        t.since, t.seen = clock, 0
+        return
+    end
+    if seen ~= t.seen then
+        t.seen, t.seen_since = seen, clock
+    end
+    if t.story then
+        -- Still the car of the mission: it keeps what it has until you choose something else.
+        t.story, t.done, t.left = false, true, seen
+    end
+    if not t.done then
+        if clock - t.since < SEATED or clock - t.seen_since < STILL or yes("AUDIO::IS_RADIO_RETUNING", "->b") ~= false then
+            return
+        end
+        t.done = true
+        if station ~= nil and seen ~= station and pressed < t.entered then
+            t.left = seen
+            if not offered(station) then
+                say(string.format("station 0x%08X is not there now, left as it is", station))
+            elseif yes("AUDIO::_CHANGE_ENTITY_RADIO_STATION", "h,u32,b,b->b", car, station, true, false) then
+                say(string.format("station 0x%08X as in the last car", station))
+            else
+                say("the game did not take the station, left as it is")
+            end
+            return
+        end
+    end
+    if seen == station then
+        t.left = nil
+    elseif seen ~= t.left and clock - t.seen_since >= HEARD then
+        station, t.left = seen, nil
+        pcall(vise.storage.set, "station", seen)
+        say(string.format("remembered: station 0x%08X", seen))
+    end
+end
+
 vise.on_tick(function(dt: number)
     clock += if dt == dt and dt > 0 then math.min(dt, 0.25) else 0.016
     if clock < next_look then
@@ -277,6 +358,7 @@ vise.on_tick(function(dt: number)
         return
     end
     look()
+    tune()
     next_look = if quick then clock else clock + STEP
 end)
 
@@ -289,6 +371,9 @@ if type(events) == "table" and type(events.on) == "function" then
         if type(data) == "table" and type(data.missions) == "boolean" then
             missions = data.missions
         end
+        if type(data) == "table" and type(data.stations) == "boolean" then
+            stations = data.stations
+        end
     end)
 end
-say("0.1.4 ready, radio you had: " .. word(want))
+say("0.2.0 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))

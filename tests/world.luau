@@ -1,7 +1,7 @@
 -- A made-up world: one driver, cars with a radio, and the commands the script uses.
 local W = { mission = false, scene = false, car = nil, seat = -1, store = {}, log = {}, on = nil, events = {}, commands = 0, fail = false }
 local function new_car(id, radio)
-    return { id = id .. string.rep("x", 16 - #id), on = false, engine = false, has = true, air = false, auto = radio }
+    return { id = id .. string.rep("x", 16 - #id), on = false, engine = false, has = true, air = false, auto = radio, station = 11 }
 end
 local ME = string.rep("m", 16)
 local function find(h) return if W.car and W.car.id == h then W.car else nil end
@@ -23,6 +23,16 @@ local N = {
     ["AUDIO::_TURN_ENTITY_RADIO_OFF"] = function(h) W.commands += 1 if not W.fail then find(h).on = false end end,
     ["VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING"] = function(h) return find(h).engine end,
     ["PAD::IS_CONTROL_PRESSED"] = function(pad, c) assert(pad == 0 and (c == 0x22E0F7E7 or c == 0x9785CE13)) return W.button == true and c == 0x22E0F7E7 end,
+    ["AUDIO::_GET_ENTITY_TUNED_RADIO_STATION"] = function(h) return find(h).station end,
+    ["AUDIO::IS_RADIO_RETUNING"] = function() return W.retuning == true end,
+    ["AUDIO::GET_NUM_UNLOCKED_RADIO_STATIONS"] = function() return 4 end,
+    ["AUDIO::GET_RADIO_STATION_NAME"] = function(i) return ({ 11, 22, 33, W.custom or 0 })[i + 1] end,
+    ["AUDIO::_CHANGE_ENTITY_RADIO_STATION"] = function(h, s, a, b)
+        assert(a == true and b == false and not W.retuning and not W.mission and find(h).on and find(h).engine)
+        W.tunes = (W.tunes or 0) + 1
+        if W.stuck then return false end
+        find(h).station = s return true
+    end,
     ["ENTITY::IS_ENTITY_IN_AIR"] = function(h) return find(h).air end,
 }
 local vise = {
