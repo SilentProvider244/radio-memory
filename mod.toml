@@ -1,5 +1,5 @@
 name = "Radio Memory"
-version = "0.2.1"
+version = "0.2.2"
 author = "SilentProvider244"
 description = "Radio off stays off: the next car you get into, spawned or not, keeps the radio the way you left it. The same goes for on, and for the station."
 library = "libradio_memory.so"

@@ -1,5 +1,5 @@
 --!strict
--- Radio Memory 0.2.1, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.2.2, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
 -- sets the next car you drive the same way, however you got it. The same goes for the station.
 
@@ -343,8 +343,12 @@ local function tune()
     end
     if t.asked ~= nil then
         -- The first station after the request is the game's answer. Another one than asked for is no choice of yours.
-        if seen == station or clock - (t.asked :: number) > ANSWER then
+        if seen == station then
             t.asked = nil
+            say(string.format("the car plays station 0x%08X now", seen))
+        elseif clock - (t.asked :: number) > ANSWER then
+            t.asked = nil
+            say(string.format("the game did not change to station 0x%08X", station))
         elseif seen ~= t.left then
             t.asked, t.left = nil, seen
             say(string.format("the game took station 0x%08X instead, left as it is", seen))
@@ -388,4 +392,4 @@ if type(events) == "table" and type(events.on) == "function" then
         end
     end)
 end
-say("0.2.1 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
+say("0.2.2 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
