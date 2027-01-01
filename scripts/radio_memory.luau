@@ -1,5 +1,5 @@
 --!strict
--- Radio Memory 0.2.4, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.2.5, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
 -- sets the next car you drive the same way, however you got it. The same goes for the station.
 
@@ -44,10 +44,11 @@ local OFF = 0x077E9145 -- "no station" has a number as well
 local SEATED = 2.0 -- seconds with the radio playing before a station is asked for
 local STILL = 0.4 -- and nothing has been tuned for this long
 local HEARD = 1.5 -- a station you chose has to stay this long to be remembered
+local SETTLED = 0.5 -- a change sooner than this after the radio came on is the game still deciding
 local ANSWER = 3.0 -- seconds the game has to change to the station asked for
 local stations = true -- the setting
 local station: number? = nil -- what you listened to last
-local tuning = { car = nil :: any, since = 0.0, entered = 0.0, done = false, seen = 0, seen_since = 0.0, left = nil :: number?, story = false, asked = nil :: number? }
+local tuning = { car = nil :: any, since = 0.0, entered = 0.0, done = false, seen = 0, seen_since = 0.0, left = nil :: number?, story = false, asked = nil :: number?, first = 0, first_at = 0.0 }
 local warned: { [string]: boolean } = {}
 
 local function say(text: string)
@@ -322,7 +323,7 @@ local function tune()
         if t.asked ~= nil and t.car ~= nil then
             let_go(t.car) -- you got out before it was granted
         end
-        t.car, t.entered, t.since, t.done, t.seen, t.left, t.story, t.asked = car, clock, clock, false, 0, nil, false, nil
+        t.car, t.entered, t.since, t.done, t.seen, t.left, t.story, t.asked, t.first = car, clock, clock, false, 0, nil, false, nil, 0
     end
     if in_mission then
         -- The story picks stations itself: nothing is tuned and nothing is learned.
@@ -330,12 +331,12 @@ local function tune()
         return
     end
     if not stations or car == nil or not playing or setting or scene_was then
-        t.since, t.seen = clock, 0
+        t.since, t.seen, t.first = clock, 0, 0
         return
     end
     local seen = call("AUDIO::_GET_PLAYER_RADIO_STATION_HASH", "->u32") -- the one for cars knows nothing of the car you are in
     if type(seen) ~= "number" or seen == 0 or seen == OFF then
-        t.since, t.seen = clock, 0
+        t.since, t.seen, t.first = clock, 0, 0
         return
     end
     if seen ~= t.seen then
@@ -344,6 +345,18 @@ local function tune()
     if t.story then
         -- Still the car of the mission: it keeps what it has until you choose something else.
         t.story, t.done, t.left = false, true, seen
+    end
+    if not t.done then
+        if t.first == 0 then
+            t.first, t.first_at = seen, clock
+        elseif seen ~= t.first then
+            if t.seen_since - t.first_at >= SETTLED then
+                -- It played one station and now another: you were quicker, so that is your choice.
+                t.done = true
+            else
+                t.first = seen
+            end
+        end
     end
     if not t.done then
         if clock - t.since < SEATED or clock - t.seen_since < STILL or yes("AUDIO::IS_RADIO_RETUNING", "->b") ~= false then
@@ -417,4 +430,4 @@ if type(events) == "table" and type(events.on) == "function" then
         end
     end)
 end
-say("0.2.4 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
+say("0.2.5 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
