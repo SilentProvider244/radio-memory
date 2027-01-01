@@ -23,12 +23,13 @@ local N = {
     ["AUDIO::_TURN_ENTITY_RADIO_OFF"] = function(h) W.commands += 1 if not W.fail then find(h).on = false end end,
     ["VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING"] = function(h) return find(h).engine end,
     ["PAD::IS_CONTROL_PRESSED"] = function(pad, c) assert(pad == 0 and (c == 0x22E0F7E7 or c == 0x9785CE13)) return W.button == true and c == 0x22E0F7E7 end,
-    ["AUDIO::_GET_ENTITY_TUNED_RADIO_STATION"] = function(h) return find(h).station end,
+    ["AUDIO::_GET_PLAYER_RADIO_STATION_HASH"] = function() return if W.car then W.car.station else 0 end,
     ["AUDIO::IS_RADIO_RETUNING"] = function() return W.retuning == true end,
     ["AUDIO::GET_NUM_UNLOCKED_RADIO_STATIONS"] = function() return 4 end,
     ["AUDIO::GET_RADIO_STATION_NAME"] = function(i) return ({ 11, 22, 33, W.custom or 0 })[i + 1] end,
-    ["AUDIO::_CHANGE_ENTITY_RADIO_STATION"] = function(h, s, a, b)
-        assert(a == true and b == false and not W.retuning and not W.mission and find(h).on and find(h).engine)
+    ["AUDIO::_PUSH_ENTITY_RADIO_OVERRIDE"] = function(h, b)
+        local s = buffer.readu32(b, 12)
+        assert(buffer.readu32(b, 8) == 8 and buffer.readu32(b, 16) == 0 and buffer.readu32(b, 28) == 0 and buffer.readi32(b, 36) == -1 and buffer.readi32(b, 40) == -1 and not W.retuning and not W.mission and find(h).on and find(h).engine)
         W.tunes = (W.tunes or 0) + 1
         if W.stuck then return false end
         find(h).station = W.swapped or s return true

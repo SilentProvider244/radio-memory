@@ -1,5 +1,5 @@
 --!strict
--- Radio Memory 0.2.2, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.2.3, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
 -- sets the next car you drive the same way, however you got it. The same goes for the station.
 
@@ -283,6 +283,20 @@ local function look()
     end
 end
 
+-- Tunes the radio of this car to one station. _CHANGE_ENTITY_RADIO_STATION takes the name of a list of stations, not
+-- of a station, and refuses these. The override takes one, with the same standing as turning the radio on or off.
+local function change(veh: any, to: number): boolean
+    local b = buffer.create(0x48)
+    buffer.writeu32(b, 0x08, 8) -- who asks: a script, as with on and off
+    buffer.writeu32(b, 0x0C, to)
+    buffer.writei32(b, 0x24, -1) -- nothing else is changed
+    buffer.writei32(b, 0x28, -1)
+    buffer.writeu8(b, 0x2C, 1)
+    buffer.writeu8(b, 0x2F, 1)
+    buffer.writeu8(b, 0x30, 1)
+    return yes("AUDIO::_PUSH_ENTITY_RADIO_OVERRIDE", "h,buf->b", veh, b) == true
+end
+
 -- Whether the game offers this station now: some come with the story, and Custom Radio's come from its folder.
 local function offered(hash: number): boolean
     local count = call("AUDIO::GET_NUM_UNLOCKED_RADIO_STATIONS", "->i32")
@@ -311,7 +325,7 @@ local function tune()
         t.since, t.seen = clock, 0
         return
     end
-    local seen = call("AUDIO::_GET_ENTITY_TUNED_RADIO_STATION", "h->u32", car)
+    local seen = call("AUDIO::_GET_PLAYER_RADIO_STATION_HASH", "->u32") -- the one for cars knows nothing of the car you are in
     if type(seen) ~= "number" or seen == 0 or seen == OFF then
         t.since, t.seen = clock, 0
         return
@@ -332,7 +346,7 @@ local function tune()
             t.left = seen
             if not offered(station) then
                 say(string.format("station 0x%08X is not there now, left as it is", station))
-            elseif yes("AUDIO::_CHANGE_ENTITY_RADIO_STATION", "h,u32,b,b->b", car, station, true, false) then
+            elseif change(car, station) then
                 t.asked = clock
                 say(string.format("station 0x%08X as in the last car", station))
             else
@@ -392,4 +406,4 @@ if type(events) == "table" and type(events.on) == "function" then
         end
     end)
 end
-say("0.2.2 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
+say("0.2.3 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
