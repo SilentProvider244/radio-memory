@@ -1,5 +1,5 @@
 --!strict
--- Radio Memory 0.2.0, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.2.1, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
 -- sets the next car you drive the same way, however you got it. The same goes for the station.
 
@@ -44,9 +44,10 @@ local OFF = 0x077E9145 -- "no station" has a number as well
 local SEATED = 2.0 -- seconds with the radio playing before a station is asked for
 local STILL = 0.4 -- and nothing has been tuned for this long
 local HEARD = 1.5 -- a station you chose has to stay this long to be remembered
+local ANSWER = 3.0 -- seconds the game has to change to the station asked for
 local stations = true -- the setting
 local station: number? = nil -- what you listened to last
-local tuning = { car = nil :: any, since = 0.0, entered = 0.0, done = false, seen = 0, seen_since = 0.0, left = nil :: number?, story = false }
+local tuning = { car = nil :: any, since = 0.0, entered = 0.0, done = false, seen = 0, seen_since = 0.0, left = nil :: number?, story = false, asked = nil :: number? }
 local warned: { [string]: boolean } = {}
 
 local function say(text: string)
@@ -299,7 +300,7 @@ end
 local function tune()
     local t = tuning
     if t.car ~= car then
-        t.car, t.entered, t.since, t.done, t.seen, t.left, t.story = car, clock, clock, false, 0, nil, false
+        t.car, t.entered, t.since, t.done, t.seen, t.left, t.story, t.asked = car, clock, clock, false, 0, nil, false, nil
     end
     if in_mission then
         -- The story picks stations itself: nothing is tuned and nothing is learned.
@@ -332,10 +333,21 @@ local function tune()
             if not offered(station) then
                 say(string.format("station 0x%08X is not there now, left as it is", station))
             elseif yes("AUDIO::_CHANGE_ENTITY_RADIO_STATION", "h,u32,b,b->b", car, station, true, false) then
+                t.asked = clock
                 say(string.format("station 0x%08X as in the last car", station))
             else
                 say("the game did not take the station, left as it is")
             end
+            return
+        end
+    end
+    if t.asked ~= nil then
+        -- The first station after the request is the game's answer. Another one than asked for is no choice of yours.
+        if seen == station or clock - (t.asked :: number) > ANSWER then
+            t.asked = nil
+        elseif seen ~= t.left then
+            t.asked, t.left = nil, seen
+            say(string.format("the game took station 0x%08X instead, left as it is", seen))
             return
         end
     end
@@ -376,4 +388,4 @@ if type(events) == "table" and type(events.on) == "function" then
         end
     end)
 end
-say("0.2.0 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
+say("0.2.1 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))

@@ -31,7 +31,7 @@ local N = {
         assert(a == true and b == false and not W.retuning and not W.mission and find(h).on and find(h).engine)
         W.tunes = (W.tunes or 0) + 1
         if W.stuck then return false end
-        find(h).station = s return true
+        find(h).station = W.swapped or s return true
     end,
     ["ENTITY::IS_ENTITY_IN_AIR"] = function(h) return find(h).air end,
 }

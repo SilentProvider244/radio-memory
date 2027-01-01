@@ -76,6 +76,8 @@ test("a station that is not there is not asked for, and not forgotten", function
     W.custom = 99 get_in(new_car("ch", true)) wait(4) is(W.car.station, 99) W.custom = nil end)
 test("it waits while the radio is being tuned", function() listen(22) W.retuning = true get_in(new_car("ci", true)) wait(6) is(W.tunes, 0) W.retuning = false wait(.5) is(W.car.station, 22) end)
 test("a refusal is not repeated, and the car's own station is not learned", function() listen(22) W.stuck = true get_in(new_car("cj", true)) wait(30) is(W.tunes, 1) is(W.store.station, 22) W.stuck = false end)
+test("another station than asked for is not taken for your choice", function() listen(22) W.swapped = 33 get_in(new_car("cm", true)) wait(20) is(W.tunes, 1) is(W.car.station, 33) is(W.store.station, 22)
+    W.swapped = nil get_out() get_in(new_car("cn", true)) wait(4) is(W.car.station, 22) W.car.station = 33 wait(3) is(W.store.station, 33) end)
 test("no station has no number worth keeping", function() listen(22) get_in(new_car("ck", true)) wait(4) for _, s in { 0, 0x077E9145 } do W.car.station = s wait(4) is(W.store.station, 22) end end)
 test("with the setting off the station is left alone", function() listen(22) W.events["radio_memory:config"]({ stations = false }) get_in(new_car("cl", true)) wait(6) W.car.station = 33 wait(3) is(W.tunes, 0) is(W.store.station, 22) W.events["radio_memory:config"]({ stations = true }) end)
 for _, l in W.log do if l:find("command failed") then failed += 1 print("FEHLER " .. l) end end
