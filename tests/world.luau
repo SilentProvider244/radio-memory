@@ -29,13 +29,11 @@ local N = {
     ["AUDIO::GET_RADIO_STATION_NAME"] = function(i) return ({ 11, 22, 33, W.custom or 0 })[i + 1] end,
     ["AUDIO::_PUSH_ENTITY_RADIO_OVERRIDE"] = function(h, b)
         local s = buffer.readu32(b, 12)
-        assert(buffer.readu32(b, 8) == 8 and buffer.readu32(b, 16) == 0 and buffer.readu32(b, 28) == 0 and buffer.readi32(b, 36) == -1 and buffer.readi32(b, 40) == -1 and not W.retuning and not W.mission and find(h).on and find(h).engine)
+        assert(buffer.readu32(b, 8) == 4 and buffer.readu8(b, 0x2C) == 0x41 and buffer.readu32(b, 16) == 0 and buffer.readu32(b, 28) == 0 and buffer.readi32(b, 36) == -1 and buffer.readi32(b, 40) == -1 and not W.retuning and not W.mission and find(h).on and find(h).engine)
         W.tunes = (W.tunes or 0) + 1
-        W.wish = true
         if W.stuck then return false end
         find(h).station = W.swapped or s return true
     end,
-    ["AUDIO::_REMOVE_ENTITY_RADIO_OVERRIDE"] = function(h) assert(find(h)) W.wish = false return true end,
     ["ENTITY::IS_ENTITY_IN_AIR"] = function(h) return find(h).air end,
 }
 local vise = {

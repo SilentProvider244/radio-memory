@@ -78,8 +78,6 @@ test("it waits while the radio is being tuned", function() listen(22) W.retuning
 test("a refusal is not repeated, and the car's own station is not learned", function() listen(22) W.stuck = true get_in(new_car("cj", true)) wait(30) is(W.tunes, 1) is(W.store.station, 22) W.stuck = false end)
 test("another station than asked for is not taken for your choice", function() listen(22) W.swapped = 33 get_in(new_car("cm", true)) wait(20) is(W.tunes, 1) is(W.car.station, 33) is(W.store.station, 22)
     W.swapped = nil get_out() get_in(new_car("cn", true)) wait(4) is(W.car.station, 22) W.car.station = 33 wait(3) is(W.store.station, 33) end)
-test("the wish for a station is taken back, so your choice counts", function() listen(22) get_in(new_car("co", true)) wait(4) is(W.car.station, 22) is(W.wish, false)
-    get_out() W.swapped = 33 get_in(new_car("cp", true)) wait(8) W.swapped = nil is(W.wish, false) end)
 test("a station picked on the wheel in the first two seconds wins", function() listen(22) get_in(new_car("cq", true)) wait(1.8) is(W.car.on, true) W.car.station = 33 wait(6) is(W.car.station, 33) is(W.tunes, 0) is(W.store.station, 33) end)
 test("the game changing its mind as the radio comes on is no choice", function() listen(22) local c = new_car("cr", true) get_in(c) for _ = 1, 20 do if c.on then break end wait(.1) end wait(.15) c.station = 33 wait(5) is(W.car.station, 22) is(W.store.station, 22) end)
 test("no station has no number worth keeping", function() listen(22) get_in(new_car("ck", true)) wait(4) for _, s in { 0, 0x077E9145 } do W.car.station = s wait(4) is(W.store.station, 22) end end)

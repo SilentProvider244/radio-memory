@@ -1,5 +1,5 @@
 --!strict
--- Radio Memory 0.2.5, SilentProvider244, GPL-3.0-or-later.
+-- Radio Memory 0.2.6, SilentProvider244, GPL-3.0-or-later.
 -- Every car in the game has its own radio. This script remembers whether you had it on or off and
 -- sets the next car you drive the same way, however you got it. The same goes for the station.
 
@@ -285,22 +285,18 @@ local function look()
 end
 
 -- Tunes the radio of this car to one station. _CHANGE_ENTITY_RADIO_STATION takes the name of a list of stations, not
--- of a station, and refuses these. The override takes one, with the same standing as turning the radio on or off.
+-- of a station, and refuses these. A radio keeps a list of such wishes and the highest rank wins, for good. So this one
+-- is made the way the game makes it when you press a button: rank 4, and the list emptied first. Your next choice replaces it.
 local function change(veh: any, to: number): boolean
     local b = buffer.create(0x48)
-    buffer.writeu32(b, 0x08, 8) -- who asks: a script, as with on and off
+    buffer.writeu32(b, 0x08, 4) -- the rank of the player
     buffer.writeu32(b, 0x0C, to)
     buffer.writei32(b, 0x24, -1) -- nothing else is changed
     buffer.writei32(b, 0x28, -1)
-    buffer.writeu8(b, 0x2C, 1)
+    buffer.writeu8(b, 0x2C, 0x41) -- 0x40: empty the list first
     buffer.writeu8(b, 0x2F, 1)
     buffer.writeu8(b, 0x30, 1)
     return yes("AUDIO::_PUSH_ENTITY_RADIO_OVERRIDE", "h,buf->b", veh, b) == true
-end
-
--- Takes that wish back once it has been granted. The station stays, and nothing is left that outranks your own choice.
-local function let_go(veh: any)
-    call("AUDIO::_REMOVE_ENTITY_RADIO_OVERRIDE", "h->b", veh)
 end
 
 -- Whether the game offers this station now: some come with the story, and Custom Radio's come from its folder.
@@ -320,9 +316,6 @@ end
 local function tune()
     local t = tuning
     if t.car ~= car then
-        if t.asked ~= nil and t.car ~= nil then
-            let_go(t.car) -- you got out before it was granted
-        end
         t.car, t.entered, t.since, t.done, t.seen, t.left, t.story, t.asked, t.first = car, clock, clock, false, 0, nil, false, nil, 0
     end
     if in_mission then
@@ -380,15 +373,12 @@ local function tune()
         -- The first station after the request is the game's answer. Another one than asked for is no choice of yours.
         if seen == station then
             t.asked = nil
-            let_go(car)
             say(string.format("the car plays station 0x%08X now", seen))
         elseif clock - (t.asked :: number) > ANSWER then
             t.asked = nil
-            let_go(car)
             say(string.format("the game did not change to station 0x%08X", station))
         elseif seen ~= t.left then
             t.asked, t.left = nil, seen
-            let_go(car)
             say(string.format("the game took station 0x%08X instead, left as it is", seen))
             return
         end
@@ -430,4 +420,4 @@ if type(events) == "table" and type(events.on) == "function" then
         end
     end)
 end
-say("0.2.5 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
+say("0.2.6 ready, radio you had: " .. word(want) .. (if station then string.format(", station 0x%08X", station) else ""))
